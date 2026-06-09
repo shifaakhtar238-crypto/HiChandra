@@ -6,6 +6,7 @@ import { OtpRepository } from './otp.repository';
 import { TechnicianProfileRepository } from './technician-profile.repository';
 import { ServiceRepository } from './service.repository';
 import { PlatformSettingRepository } from './platform-setting.repository';
+import { BookingRepository } from './booking.repository';
 
 @Module({
   imports: [EntitiesModule],
@@ -16,6 +17,7 @@ import { PlatformSettingRepository } from './platform-setting.repository';
     TechnicianProfileRepository,
     ServiceRepository,
     PlatformSettingRepository,
+    BookingRepository,
     
   ],
   exports: [
@@ -24,7 +26,8 @@ import { PlatformSettingRepository } from './platform-setting.repository';
     OtpRepository,
     TechnicianProfileRepository,
     ServiceRepository,
-    PlatformSettingRepository
+    PlatformSettingRepository,
+    BookingRepository,
   ],
 })
 export class RepositoriesModule {}
