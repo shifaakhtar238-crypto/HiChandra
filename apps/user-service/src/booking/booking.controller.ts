@@ -25,6 +25,23 @@ export class BookingController {
     };
   }
 
+  @Get('all')
+  @Roles(USER_ROLE.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  async getAllBookings(
+    @Req() req: any,
+    @Query('page') page = 1,
+    @Query('limit') limit = 10,
+    @Query('status') status?: BOOKING_STATUS,
+  ) {
+    console.log(req.user);
+    return this.bookingService.getAllBookings(
+      Number(page),
+      Number(limit),
+      status,
+    );
+  }
+
   @Get(':id')
   @Roles(USER_ROLE.CUSTOMER)
   @HttpCode(HttpStatus.OK)
@@ -40,22 +57,7 @@ export class BookingController {
     };
   }
 
-  @Get('all')
-  @Roles(USER_ROLE.ADMIN)
-  @HttpCode(HttpStatus.OK)
-  async getAllBookings(
-    @Query('page') page = 1,
-    @Query('limit') limit = 10,
-    @Query('status') status?: BOOKING_STATUS,
-  ) {
-    return this.bookingService.getAllBookings(
-      Number(page),
-      Number(limit),
-      status,
-    );
-  }
-
-  @Get(':id')
+  @Get('admin/:id')
   @Roles(USER_ROLE.ADMIN)
   @HttpCode(HttpStatus.OK)
   async getBookingById(
