@@ -3,12 +3,14 @@ import { DataSource } from 'typeorm';
 import { Booking, BOOKING_STATUS, Service, CustomerAddress, User, USER_ROLE, USER_STATUS, TECHNICIAN_STATUS } from '@hichandra/entities';
 import { CreateBookingDto } from '@hichandra/dtos';
 import { AssignmentService } from '../assignment/assignment.service';
+import { BookingRepository } from '@hichandra/repositories';
 
 @Injectable()
 export class BookingService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly assignmentService: AssignmentService,
+    private readonly bookingRepository: BookingRepository,
   ) { }
 
   async createBooking(customerId: number, dto: CreateBookingDto): Promise<Booking> {
@@ -138,6 +140,48 @@ export class BookingService {
     }
 
     return booking;
+  }
+
+  async getAllBookings(
+    page: number,
+    limit: number,
+    status?: BOOKING_STATUS,
+  ) {
+    const { bookings, total } =
+      await this.bookingRepository.findAllBookings(
+        page,
+        limit,
+        status,
+      );
+
+    return {
+      success: true,
+      message: 'Bookings fetched successfully',
+      data: bookings,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+
+  async getBookingById(id: number) {
+    const booking =
+      await this.bookingRepository.findBookingById(id);
+
+    if (!booking) {
+      throw new NotFoundException(
+        'Booking not found',
+      );
+    }
+
+    return {
+      success: true,
+      message: 'Booking fetched successfully',
+      data: booking,
+    };
   }
 
   async acceptBooking(technicianId: number, bookingId: number): Promise<Booking> {

@@ -1,8 +1,8 @@
-import { Body, Controller, Get, Param, ParseIntPipe, HttpCode, HttpStatus, Post, Req, UseGuards, ValidationPipe } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, HttpCode, HttpStatus, Query, Post, Req, UseGuards, ValidationPipe } from '@nestjs/common';
 import { BookingService } from './booking.service';
 import { JwtAuthGuard, Roles, RolesGuard } from '@hichandra/common';
 import { CreateBookingDto } from '@hichandra/dtos';
-import { USER_ROLE } from '@hichandra/entities';
+import { USER_ROLE, BOOKING_STATUS } from '@hichandra/entities';
 
 @Controller('bookings')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -38,6 +38,30 @@ export class BookingController {
       message: 'Booking fetched successfully',
       data: booking,
     };
+  }
+
+  @Get('all')
+  @Roles(USER_ROLE.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  async getAllBookings(
+    @Query('page') page = 1,
+    @Query('limit') limit = 10,
+    @Query('status') status?: BOOKING_STATUS,
+  ) {
+    return this.bookingService.getAllBookings(
+      Number(page),
+      Number(limit),
+      status,
+    );
+  }
+
+  @Get(':id')
+  @Roles(USER_ROLE.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  async getBookingById(
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.bookingService.getBookingById(id);
   }
 
   @Post(':id/accept')
