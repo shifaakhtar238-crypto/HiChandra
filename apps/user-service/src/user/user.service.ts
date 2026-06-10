@@ -76,34 +76,109 @@ export class UserService {
                 role,
                 status,
             );
-        const formattedUsers = users.map((user) => {
-            const {
-                password,
-                hashedRefreshToken,
-                tokenVersion,
-                technicianProfileId,
-                technicianProfile,
-                addresses,
-                ...safeUser
-            } = user;
+        /* const formattedUsers = users.map((user) => {
+             const {
+                 password,
+                 hashedRefreshToken,
+                 tokenVersion,
+                 technicianProfileId,
+                 technicianProfile,
+                 addresses,
+                 ...safeUser
+             } = user;
+ 
+             if (user.role === USER_ROLE.CUSTOMER) {
+                 return {
+                     ...safeUser,
+                     addresses: addresses || [],
+                 };
+             }
+ 
+             if (user.role === USER_ROLE.TECHNICIAN) {
+                 return {
+                     ...safeUser,
+                     technicianProfileId,
+                     technicianProfile,
+                 };
+             }
+ 
+             return safeUser;
+         });*/
 
-            if (user.role === USER_ROLE.CUSTOMER) {
-                return {
-                    ...safeUser,
-                    addresses: addresses || [],
-                };
-            }
-
-            if (user.role === USER_ROLE.TECHNICIAN) {
-                return {
-                    ...safeUser,
+        const formattedUsers = await Promise.all(
+            users.map(async (user) => {
+                const {
+                    password,
+                    hashedRefreshToken,
+                    tokenVersion,
                     technicianProfileId,
                     technicianProfile,
-                };
-            }
+                    addresses,
+                    ...safeUser
+                } = user;
 
-            return safeUser;
-        });
+                // Generate profile image download URL if exists
+
+                const profileImage = safeUser.profileImage
+                    ? await this.s3Service.getDownloadUrl(safeUser.profileImage)
+                    : null;
+
+                // CUSTOMER
+                if (user.role === USER_ROLE.CUSTOMER) {
+                    return {
+                        ...safeUser,
+                        profileImage,
+                        addresses: addresses || [],
+                    };
+                }
+
+                // TECHNICIAN
+                if (user.role === USER_ROLE.TECHNICIAN) {
+                    const tech = technicianProfile;
+
+                    const formattedTech = tech
+                        ? {
+                            ...tech,
+                            languages: tech.languages || [],
+
+                            aadharUrl: tech.aadharUrl
+                                ? await this.s3Service.getDownloadUrl(tech.aadharUrl)
+                                : null,
+
+                            panUrl: tech.panUrl
+                                ? await this.s3Service.getDownloadUrl(tech.panUrl)
+                                : null,
+
+                            policeCertUrl: tech.policeCertUrl
+                                ? await this.s3Service.getDownloadUrl(tech.policeCertUrl)
+                                : null,
+
+                            tradeLicenseUrl: tech.tradeLicenseUrl
+                                ? await this.s3Service.getDownloadUrl(tech.tradeLicenseUrl)
+                                : null,
+
+                            selfieUrl: tech.selfieUrl
+                                ? await this.s3Service.getDownloadUrl(tech.selfieUrl)
+                                : null,
+                        }
+                        : null;
+
+                    return {
+                        ...safeUser,
+                        profileImage,
+                        technicianProfileId,
+                        technicianProfile: formattedTech,
+                    };
+                }
+
+                // DEFAULT
+                return {
+                    ...safeUser,
+                    profileImage,
+                };
+            }),
+        );
+
         return {
             success: true,
             message:
@@ -120,7 +195,7 @@ export class UserService {
         };
     }
 
-    async getUserByIdService(id: number) {
+    /*async getUserByIdService(id: number) {
         const user = await this.userRepository.findById(id);
 
         if (!user) {
@@ -138,6 +213,74 @@ export class UserService {
             success: true,
             message: 'User fetched successfully',
             data: safeUser,
+        };
+    }*/
+
+    async getUserByIdService(id: number) {
+        const user = await this.userRepository.findById(id);
+
+        if (!user) {
+            throw new NotFoundException('User not found');
+        }
+
+        const {
+            password,
+            hashedRefreshToken,
+            tokenVersion,
+            technicianProfile,
+            addresses,
+            ...safeUser
+        } = user;
+
+        const profileImage = safeUser.profileImage
+            ? await this.s3Service.getDownloadUrl(safeUser.profileImage)
+            : null;
+
+
+        let formattedTechnicianProfile = null;
+
+        if (user.role === USER_ROLE.TECHNICIAN && technicianProfile) {
+            const tech = technicianProfile as any;
+
+            formattedTechnicianProfile = {
+                ...tech,
+
+                languages: tech.languages || [],
+                services: tech.services || [],
+                brandExpertise: tech.brandExpertise || [],
+                locations: tech.locations || [],
+
+                aadharUrl: tech.aadharUrl
+                    ? await this.s3Service.getDownloadUrl(tech.aadharUrl)
+                    : null,
+
+                panUrl: tech.panUrl
+                    ? await this.s3Service.getDownloadUrl(tech.panUrl)
+                    : null,
+
+                policeCertUrl: tech.policeCertUrl
+                    ? await this.s3Service.getDownloadUrl(tech.policeCertUrl)
+                    : null,
+
+                tradeLicenseUrl: tech.tradeLicenseUrl
+                    ? await this.s3Service.getDownloadUrl(tech.tradeLicenseUrl)
+                    : null,
+
+                selfieUrl: tech.selfieUrl
+                    ? await this.s3Service.getDownloadUrl(tech.selfieUrl)
+                    : null,
+            };
+        }
+
+        return {
+            success: true,
+            message: 'User fetched successfully',
+            data: {
+                ...safeUser,
+                profileImage,
+                addresses: addresses || [],
+                technicianProfile: formattedTechnicianProfile,
+            },
         };
     }
 
