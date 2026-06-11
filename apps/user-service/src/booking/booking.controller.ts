@@ -1,8 +1,8 @@
-import { Body, Controller, Get, Param, ParseIntPipe, HttpCode, HttpStatus, Post, Req, UseGuards, ValidationPipe } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, HttpCode, HttpStatus, Query, Post, Req, UseGuards, ValidationPipe } from '@nestjs/common';
 import { BookingService } from './booking.service';
 import { JwtAuthGuard, Roles, RolesGuard } from '@hichandra/common';
-import { CreateBookingDto } from '@hichandra/dtos';
-import { USER_ROLE } from '@hichandra/entities';
+import { CreateBookingDto , AssignBookingDto} from '@hichandra/dtos';
+import { USER_ROLE, BOOKING_STATUS } from '@hichandra/entities';
 
 @Controller('bookings')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -25,6 +25,23 @@ export class BookingController {
     };
   }
 
+  @Get('all')
+  @Roles(USER_ROLE.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  async getAllBookings(
+    @Req() req: any,
+    @Query('page') page = 1,
+    @Query('limit') limit = 10,
+    @Query('status') status?: BOOKING_STATUS,
+  ) {
+    console.log(req.user);
+    return this.bookingService.getAllBookings(
+      Number(page),
+      Number(limit),
+      status,
+    );
+  }
+
   @Get(':id')
   @Roles(USER_ROLE.CUSTOMER)
   @HttpCode(HttpStatus.OK)
@@ -38,6 +55,15 @@ export class BookingController {
       message: 'Booking fetched successfully',
       data: booking,
     };
+  }
+
+  @Get('admin/:id')
+  @Roles(USER_ROLE.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  async getBookingById(
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.bookingService.getBookingById(id);
   }
 
   @Post(':id/accept')
@@ -54,4 +80,16 @@ export class BookingController {
       data: booking,
     };
   }
+
+  @Post('admin/assign')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLE.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  async assignBookingManually(
+    @Body(new ValidationPipe({ whitelist: true, transform: true }))
+    dto: AssignBookingDto,
+  ) {
+    return this.bookingService.assignBookingManually(dto);
+  }
+
 }
