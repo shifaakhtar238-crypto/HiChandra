@@ -1,7 +1,7 @@
-import { Injectable, NotFoundException, BadRequestException , UnprocessableEntityException} from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, UnprocessableEntityException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { Booking, BOOKING_STATUS, Service, CustomerAddress, User, USER_ROLE, USER_STATUS, TECHNICIAN_STATUS, TechnicianService, TechnicianLocation } from '@hichandra/entities';
-import { CreateBookingDto, AssignBookingDto } from '@hichandra/dtos';
+import { CreateBookingDto, AssignBookingDto, CancelBookingDto } from '@hichandra/dtos';
 import { AssignmentService } from '../assignment/assignment.service';
 import { BookingRepository, UserRepository } from '@hichandra/repositories';
 
@@ -165,7 +165,7 @@ export class BookingService {
         address,
         service,
       );
-      throw new Error("hell");
+      // throw new Error("hell");
       return savedBooking;
     });
   }
@@ -259,65 +259,101 @@ export class BookingService {
     });
   }
 
-  async assignBookingManually(dto: AssignBookingDto) {
+  async assignBookingManually(
+    dto: AssignBookingDto,
+  ) {
     const { bookingId, technicianId } = dto;
 
-    // 1. Get booking
-    const booking = await this.bookingRepository.findBookingById(bookingId);
+    // Validate booking
+    const booking =
+      await this.bookingRepository.findManualAssignableBooking(
+        bookingId,
+      );
 
     if (!booking) {
-      throw new UnprocessableEntityException('Booking not found');
-    }
-
-    // 2. Check booking status
-    if (booking.status !== BOOKING_STATUS.PENDING) {
       throw new UnprocessableEntityException(
-        'Booking is not pending',
+        'Booking not found, not pending, or manual assignment not allowed',
       );
     }
 
-    // 3. Check manual assign flag
-    if (!booking.isManualAssignAllowed) {
-      throw new UnprocessableEntityException(
-        'Manual assignment not allowed for this booking',
-      );
-    }
-
-    // 4. Prevent duplicate assignment
-    if (booking.status === BOOKING_STATUS.ASSIGNED) {
+    // Prevent reassignment
+    if (booking.technicianId) {
       throw new UnprocessableEntityException(
         'Booking already assigned',
       );
     }
 
-    // 5. Validate technician
+    // Validate technician
     const technician =
-      await this.userRepository.findTechnicianById(technicianId);
+      await this.userRepository.findTechnicianById(
+        technicianId,
+      );
 
     if (!technician) {
       throw new UnprocessableEntityException(
-        'Technician not found',
+        'Technician not found or inactive',
       );
     }
 
-    if (
-      technician.role !== USER_ROLE.TECHNICIAN ||
-      technician.status !== USER_STATUS.ACTIVE
-    ) {
-      throw new UnprocessableEntityException(
-        'Technician is not active or invalid role',
-      );
-    }
-
-    // 6. Assign booking
+    // Assign booking
+    booking.technicianId = technician.id;
     booking.technician = technician;
-    booking.status = BOOKING_STATUS.ASSIGNED;
 
-    const updated = await this.bookingRepository.saveBooking(booking);
+    booking.status = BOOKING_STATUS.ACCEPTED;
+
+    const updated =
+      await this.bookingRepository.saveBooking(
+        booking,
+      );
 
     return {
       success: true,
       message: 'Booking assigned successfully',
+      data: updated,
+    };
+  }
+
+  async cancelBooking(
+    customerId: number,
+    dto: CancelBookingDto,
+  ) {
+    const { bookingId, cancellationReason } = dto;
+
+    const booking =
+      await this.bookingRepository.findCustomerBooking(
+        bookingId,
+        customerId,
+      );
+
+    if (!booking) {
+      throw new UnprocessableEntityException(
+        'Booking not found or does not belong to customer',
+      );
+    }
+
+    if (booking.status === BOOKING_STATUS.CANCELLED) {
+      throw new UnprocessableEntityException(
+        'Booking already cancelled',
+      );
+    }
+
+    if (booking.status === BOOKING_STATUS.COMPLETED) {
+      throw new UnprocessableEntityException(
+        'Completed booking cannot be cancelled',
+      );
+    }
+
+    booking.status = BOOKING_STATUS.CANCELLED;
+    booking.cancellationReason = cancellationReason;
+
+    const updated =
+      await this.bookingRepository.saveBooking(
+        booking,
+      );
+
+    return {
+      success: true,
+      message: 'Booking cancelled successfully',
       data: updated,
     };
   }

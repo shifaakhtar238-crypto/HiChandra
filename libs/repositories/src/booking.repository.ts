@@ -55,8 +55,38 @@ export class BookingRepository {
     });
   }
 
+  async findManualAssignableBooking(
+    bookingId: number,
+  ) {
+    return this.repo.findOne({
+      where: {
+        id: bookingId,
+        isManualAssign: true,
+        status: BOOKING_STATUS.PENDING,
+      },
+      relations: {
+        customer: true,
+        technician: true,
+        service: true,
+        address: true,
+      },
+    });
+  }
+
   async saveBooking(booking: Booking) {
     return this.repo.save(booking);
+  }
+
+  async findCustomerBooking(
+    bookingId: number,
+    customerId: number,
+  ) {
+    return this.repo.findOne({
+      where: {
+        id: bookingId,
+        customerId,
+      },
+    });
   }
 
 }

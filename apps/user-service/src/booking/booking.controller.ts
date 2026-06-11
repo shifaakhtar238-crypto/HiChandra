@@ -1,7 +1,7 @@
-import { Body, Controller, Get, Param, ParseIntPipe, HttpCode, HttpStatus, Query, Post, Req, UseGuards, ValidationPipe } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, HttpCode, Patch, HttpStatus, Query, Post, Req, UseGuards, ValidationPipe } from '@nestjs/common';
 import { BookingService } from './booking.service';
 import { JwtAuthGuard, Roles, RolesGuard } from '@hichandra/common';
-import { CreateBookingDto , AssignBookingDto} from '@hichandra/dtos';
+import { CreateBookingDto, AssignBookingDto, CancelBookingDto } from '@hichandra/dtos';
 import { USER_ROLE, BOOKING_STATUS } from '@hichandra/entities';
 
 @Controller('bookings')
@@ -81,15 +81,42 @@ export class BookingController {
     };
   }
 
-  @Post('admin/assign')
+  @Post('admin/assign-booking')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(USER_ROLE.ADMIN)
   @HttpCode(HttpStatus.OK)
   async assignBookingManually(
-    @Body(new ValidationPipe({ whitelist: true, transform: true }))
+    @Body(
+      new ValidationPipe({
+        whitelist: true,
+        transform: true,
+      }),
+    )
     dto: AssignBookingDto,
   ) {
-    return this.bookingService.assignBookingManually(dto);
+    return this.bookingService.assignBookingManually(
+      dto,
+    );
+  }
+
+  @Patch('customer/cancel')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLE.CUSTOMER)
+  @HttpCode(HttpStatus.OK)
+  async cancelBooking(
+    @Req() req: any,
+    @Body(
+      new ValidationPipe({
+        whitelist: true,
+        transform: true,
+      }),
+    )
+    dto: CancelBookingDto,
+  ) {
+    return this.bookingService.cancelBooking(
+      req.user.id,
+      dto,
+    );
   }
 
 }
