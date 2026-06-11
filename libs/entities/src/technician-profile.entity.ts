@@ -42,7 +42,11 @@ export class TechnicianProfile {
   @Column({ type: 'int', nullable: true })
   yearsOfExperience?: number;
 
+<<<<<<< HEAD
   @Column({ type: 'json', nullable: true })
+=======
+  @Column({ type: 'jsonb', nullable: true })
+>>>>>>> feature/booking-api-test
   languages?: string[];                   // ["Hindi", "English"]
 
   @Column({
