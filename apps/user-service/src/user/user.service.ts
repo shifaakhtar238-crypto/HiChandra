@@ -24,7 +24,7 @@ import {
 } from '@hichandra/entities';
 import { AuthModuleService } from 'apps/auth-service/src/auth/auth-module.service';
 import { S3Service } from '@hichandra/s3';
-import { RegisterDto, UpdateUserDto, CreateServiceDto, CreatePlatformSettingDto, CustomerAddressDto, UpdateCustomerAddressDto, UpdateProfileDto } from '@hichandra/dtos';
+import { RegisterDto, UpdateUserDto, CreateServiceDto, CreatePlatformSettingDto, CustomerAddressDto, UpdateCustomerAddressDto, UpdateProfileDto, AssignBookingDto} from '@hichandra/dtos';
 
 @Injectable()
 export class UserService {
@@ -1140,4 +1140,62 @@ export class UserService {
             };
         });
     }
+
+   /* async assignBookingManuallyService(dto: AssignBookingDto) {
+        const { bookingId, technicianId } = dto;
+
+        // 1. Check booking exists
+        const booking = await this.bookingRepo.findOne({
+            where: { id: bookingId },
+        });
+
+        if (!booking) {
+            throw new UnprocessableEntityException('Booking not found');
+        }
+
+        // 2. Check booking status
+        if (booking.status !== 'ACTIVE') {
+            throw new UnprocessableEntityException(
+                'Booking is not active'
+            );
+        }
+
+        // 3. Check manual assign permission
+        if (!booking.isManualAssignAllowed) {
+            throw new UnprocessableEntityException(
+                'Manual assignment is not allowed for this booking'
+            );
+        }
+
+        // 4. Check technician exists
+        const technician = await this.userRepo.findOne({
+            where: {
+                id: technicianId,
+                role: USER_ROLE.TECHNICIAN,
+            },
+        });
+
+        if (!technician) {
+            throw new UnprocessableEntityException('Technician not found');
+        }
+
+        // 5. Check technician status
+        if (technician.status !== USER_STATUS.ACTIVE) {
+            throw new UnprocessableEntityException(
+                'Technician is not active'
+            );
+        }
+
+        // 6. Assign booking
+        booking.technicianId = technicianId;
+        booking.status = 'ASSIGNED';
+
+        await this.bookingRepo.save(booking);
+
+        return {
+            success: true,
+            message: 'Booking assigned successfully',
+            data: booking,
+        };
+    }*/
 }

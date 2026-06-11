@@ -42,7 +42,7 @@ export class BookingRepository {
       total,
     };
   }
-  
+
   async findBookingById(id: number) {
     return this.repo.findOne({
       where: { id },
@@ -54,4 +54,9 @@ export class BookingRepository {
       },
     });
   }
+
+  async saveBooking(booking: Booking) {
+    return this.repo.save(booking);
+  }
+
 }

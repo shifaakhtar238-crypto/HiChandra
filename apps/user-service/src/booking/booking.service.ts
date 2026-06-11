@@ -1,9 +1,9 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException , UnprocessableEntityException} from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { Booking, BOOKING_STATUS, Service, CustomerAddress, User, USER_ROLE, USER_STATUS, TECHNICIAN_STATUS } from '@hichandra/entities';
-import { CreateBookingDto } from '@hichandra/dtos';
+import { CreateBookingDto, AssignBookingDto } from '@hichandra/dtos';
 import { AssignmentService } from '../assignment/assignment.service';
-import { BookingRepository } from '@hichandra/repositories';
+import { BookingRepository, UserRepository } from '@hichandra/repositories';
 
 @Injectable()
 export class BookingService {
@@ -11,6 +11,7 @@ export class BookingService {
     private readonly dataSource: DataSource,
     private readonly assignmentService: AssignmentService,
     private readonly bookingRepository: BookingRepository,
+    private readonly userRepository: UserRepository,
   ) { }
 
   async createBooking(customerId: number, dto: CreateBookingDto): Promise<Booking> {
@@ -216,5 +217,69 @@ export class BookingService {
       return bookingRepo.save(booking);
     });
   }
+
+  async assignBookingManually(dto: AssignBookingDto) {
+    const { bookingId, technicianId } = dto;
+
+    // 1. Get booking
+    const booking = await this.bookingRepository.findBookingById(bookingId);
+
+    if (!booking) {
+      throw new UnprocessableEntityException('Booking not found');
+    }
+
+    // 2. Check booking status
+    if (booking.status !== BOOKING_STATUS.PENDING) {
+      throw new UnprocessableEntityException(
+        'Booking is not pending',
+      );
+    }
+
+    // 3. Check manual assign flag
+    if (!booking.isManualAssignAllowed) {
+      throw new UnprocessableEntityException(
+        'Manual assignment not allowed for this booking',
+      );
+    }
+
+    // 4. Prevent duplicate assignment
+    if (booking.status === BOOKING_STATUS.ASSIGNED) {
+      throw new UnprocessableEntityException(
+        'Booking already assigned',
+      );
+    }
+
+    // 5. Validate technician
+    const technician =
+      await this.userRepository.findTechnicianById(technicianId);
+
+    if (!technician) {
+      throw new UnprocessableEntityException(
+        'Technician not found',
+      );
+    }
+
+    if (
+      technician.role !== USER_ROLE.TECHNICIAN ||
+      technician.status !== USER_STATUS.ACTIVE
+    ) {
+      throw new UnprocessableEntityException(
+        'Technician is not active or invalid role',
+      );
+    }
+
+    // 6. Assign booking
+    booking.technician = technician;
+    booking.status = BOOKING_STATUS.ASSIGNED;
+
+    const updated = await this.bookingRepository.saveBooking(booking);
+
+    return {
+      success: true,
+      message: 'Booking assigned successfully',
+      data: updated,
+    };
+  }
+
 }
 
