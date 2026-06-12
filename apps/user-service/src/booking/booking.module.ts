@@ -6,6 +6,7 @@ import { CommonAuthModule, PaymentModule } from '@hichandra/common';
 import { AuthModuleModule } from 'apps/auth-service/src/auth/auth-module.module';
 import { AssignmentModule } from '../assignment/assignment.module';
 import { EmailServicesModule } from '@hichandra/email-services';
+import { RepositoriesModule } from '@hichandra/repositories';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { EmailServicesModule } from '@hichandra/email-services';
     AuthModuleModule,
     AssignmentModule,
     EmailServicesModule,
+    RepositoriesModule
   ],
   controllers: [BookingController],
   providers: [BookingService],
