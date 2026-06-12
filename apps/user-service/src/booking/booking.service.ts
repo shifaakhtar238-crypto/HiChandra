@@ -380,15 +380,23 @@ export class BookingService {
       );
     }
 
-    const isCustomer =
-      booking.customerId === user.id;
-
-    const isTechnician =
-      booking.technicianId === user.id;
-
-    if (!isCustomer && !isTechnician) {
+    if (user.role === USER_ROLE.CUSTOMER) {
+      if (booking.customerId !== user.id) {
+        throw new BadRequestException(
+          'This booking does not belong to you',
+        );
+      }
+    } else if (
+      user.role === USER_ROLE.TECHNICIAN
+    ) {
+      if (booking.technicianId !== user.id) {
+        throw new BadRequestException(
+          'You are not assigned to this booking',
+        );
+      }
+    } else {
       throw new BadRequestException(
-        'You are not associated with this booking',
+        'Only customers and technicians can create complaints',
       );
     }
 
