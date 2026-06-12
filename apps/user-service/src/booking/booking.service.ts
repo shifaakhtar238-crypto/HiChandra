@@ -1,9 +1,9 @@
 import { Injectable, NotFoundException, BadRequestException, UnprocessableEntityException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { Booking, BOOKING_STATUS, Service, CustomerAddress, User, USER_ROLE, USER_STATUS, TECHNICIAN_STATUS, TechnicianService, TechnicianLocation } from '@hichandra/entities';
-import { CreateBookingDto, AssignBookingDto, CancelBookingDto } from '@hichandra/dtos';
+import { Booking, BOOKING_STATUS, Service, CustomerAddress, User, USER_ROLE, USER_STATUS, COMPLAINT_STATUS, TECHNICIAN_STATUS, TechnicianService, TechnicianLocation } from '@hichandra/entities';
+import { CreateBookingDto, AssignBookingDto, CancelBookingDto, CreateComplaintDto } from '@hichandra/dtos';
 import { AssignmentService } from '../assignment/assignment.service';
-import { BookingRepository, UserRepository } from '@hichandra/repositories';
+import { BookingRepository, UserRepository, ComplaintRepository } from '@hichandra/repositories';
 
 @Injectable()
 export class BookingService {
@@ -12,6 +12,7 @@ export class BookingService {
     private readonly assignmentService: AssignmentService,
     private readonly bookingRepository: BookingRepository,
     private readonly userRepository: UserRepository,
+    private readonly complaintRepository: ComplaintRepository,
   ) { }
 
   async createBooking(customerId: number, dto: CreateBookingDto): Promise<Booking> {
@@ -355,6 +356,57 @@ export class BookingService {
       success: true,
       message: 'Booking cancelled successfully',
       data: updated,
+    };
+  }
+
+  async createComplaint(
+    user: any,
+    dto: CreateComplaintDto,
+  ) {
+    const booking =
+      await this.bookingRepository.findBookingById(
+        dto.bookingId,
+      );
+
+    if (!booking) {
+      throw new NotFoundException(
+        'Booking not found',
+      );
+    }
+
+    if (booking.serviceId !== dto.serviceId) {
+      throw new BadRequestException(
+        'Invalid service for this booking',
+      );
+    }
+
+    const isCustomer =
+      booking.customerId === user.id;
+
+    const isTechnician =
+      booking.technicianId === user.id;
+
+    if (!isCustomer && !isTechnician) {
+      throw new BadRequestException(
+        'You are not associated with this booking',
+      );
+    }
+
+    const complaint =
+      await this.complaintRepository.createComplaint({
+        bookingId: dto.bookingId,
+        serviceId: dto.serviceId,
+        title: dto.title,
+        description: dto.description,
+        createdBy: user.id,
+        createdByRole: user.role,
+        status: COMPLAINT_STATUS.PENDING,
+      });
+
+    return {
+      success: true,
+      message: 'Complaint created successfully',
+      data: complaint,
     };
   }
 

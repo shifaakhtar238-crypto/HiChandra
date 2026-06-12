@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, ParseIntPipe, HttpCode, Patch, HttpStatus, Query, Post, Req, UseGuards, ValidationPipe } from '@nestjs/common';
 import { BookingService } from './booking.service';
 import { JwtAuthGuard, Roles, RolesGuard } from '@hichandra/common';
-import { CreateBookingDto, AssignBookingDto, CancelBookingDto } from '@hichandra/dtos';
+import { CreateBookingDto, AssignBookingDto, CancelBookingDto, CreateComplaintDto } from '@hichandra/dtos';
 import { USER_ROLE, BOOKING_STATUS } from '@hichandra/entities';
 
 @Controller('bookings')
@@ -115,6 +115,25 @@ export class BookingController {
   ) {
     return this.bookingService.cancelBooking(
       req.user.id,
+      dto,
+    );
+  }
+
+  @Post()
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async createComplaint(
+    @Req() req: any,
+    @Body(
+      new ValidationPipe({
+        whitelist: true,
+        transform: true,
+      }),
+    )
+    dto: CreateComplaintDto,
+  ) {
+    return this.bookingService.createComplaint(
+      req.user,
       dto,
     );
   }
