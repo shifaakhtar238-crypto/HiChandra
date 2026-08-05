@@ -68,7 +68,7 @@ export class UserController {
     return this.userService.deleteService(id);
   }
 
-  @Post('admin/platform-setting')
+  @Put('admin/platform-setting')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(USER_ROLE.ADMIN)
   @HttpCode(HttpStatus.OK)
@@ -290,6 +290,19 @@ export class UserController {
         'Technician payout account deleted successfully',
       data,
     };
+  }
+
+  @Get('platform-settings/all')
+  @HttpCode(HttpStatus.OK)
+  async getAllPlatformSettings(
+    @Query('page') page = 1,
+    @Query('limit') limit = 10,
+    @Query('sortBy') sortBy: 'ASC' | 'DESC' = 'DESC',
+  ) {
+    return this.userService.getAllPlatformSettings(
+      Number(page),
+      Number(limit),
+    );
   }
 
   @Get('platform-settings/:id')

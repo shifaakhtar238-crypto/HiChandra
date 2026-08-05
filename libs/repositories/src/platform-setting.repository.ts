@@ -15,17 +15,14 @@ export class PlatformSettingRepository extends BaseRepository<PlatformSetting> {
     super(repo);
   }
 
-  async findAllPlatformSettings(page = 1, limit = 10, filter?: string) {
-    const where = filter
-      ? {
-          key: ILike(`%${filter}%`),
-        }
-      : {};
-
+  async findAllPlatformSettings(
+    page = 1,
+    limit = 10,
+    sortBy: 'ASC' | 'DESC' = 'DESC',
+  ) {
     const [settings, total] = await this.repo.findAndCount({
-      where,
       order: {
-        createdAt: 'DESC',
+        createdAt: sortBy,
       },
       skip: (page - 1) * limit,
       take: limit,

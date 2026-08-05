@@ -569,6 +569,29 @@ export class UserService {
     };
   }
 
+  async getAllPlatformSettings(
+    page = 1,
+    limit = 10,
+  ) {
+    const { settings, total } =
+      await this.platformSettingRepository.findAllPlatformSettings(
+        page,
+        limit,
+      );
+
+    return {
+      success: true,
+      message: 'Platform settings fetched successfully.',
+      data: settings,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+
   async getPlatformSettingByIdService(id: number) {
     const setting = await this.platformSettingRepository.findById(id);
 
