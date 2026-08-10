@@ -553,7 +553,6 @@ export class UserService {
       await this.platformSettingRepository.findAllPlatformSettings(
         page,
         limit,
-        filter,
       );
 
     return {
@@ -572,11 +571,13 @@ export class UserService {
   async getAllPlatformSettings(
     page = 1,
     limit = 10,
+    sortBy: 'ASC' | 'DESC' = 'DESC',
   ) {
     const { settings, total } =
       await this.platformSettingRepository.findAllPlatformSettings(
         page,
         limit,
+        sortBy, 
       );
 
     return {
